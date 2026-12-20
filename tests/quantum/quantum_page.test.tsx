@@ -162,6 +162,7 @@ describe("quantum lab", () => {
       string,
       unknown
     >
+
     expect(submitted.executionTarget).toBe("LOCAL_SIM")
     expect(submitted.confirmQuote).toBe(false)
     expect(submitted.maxMillicreditsLimit).toBe(0)
@@ -177,6 +178,7 @@ describe("quantum lab", () => {
       spentMillicredits: 1000,
       openquantumJobId: "oq-123"
     }
+
     let jobs: unknown[] = []
     bff = fakeBff({
       "GET /bff/api/v1/quantum/budget": () => Response.json(budgetFixture),
@@ -221,6 +223,7 @@ describe("quantum lab", () => {
       string,
       unknown
     >
+
     expect(submitted.executionTarget).toBe("REAL_QPU")
     expect(submitted.confirmQuote).toBe(true)
     expect(submitted.backendClassId).toBe("iqm:garnet")

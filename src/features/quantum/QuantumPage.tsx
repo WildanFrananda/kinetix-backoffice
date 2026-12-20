@@ -56,6 +56,7 @@ function QuantumPage({ search, onSearch }: { search: QuantumSearch; onSearch: (n
           stillUnknown: numbers.format(result.stillUnknownCount)
         })
       )
+
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: quantumJobsKey }),
         queryClient.invalidateQueries({ queryKey: quantumBudgetKey })
@@ -96,6 +97,7 @@ function QuantumPage({ search, onSearch }: { search: QuantumSearch; onSearch: (n
         status: job.status
       })
     )
+
     onSearch({ selected: job.jobId })
   }
 

@@ -92,6 +92,7 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
         queryClient.invalidateQueries({ queryKey: quantumBudgetKey }),
         queryClient.invalidateQueries({ queryKey: quantumHealthKey })
       ])
+
       onDone(job)
     },
     onError: (error) => {
@@ -102,6 +103,7 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
   function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     setErrorMessage(null)
+
     if (executionTarget === "LOCAL_SIM") {
       submitMutation.mutate(false)
       return
