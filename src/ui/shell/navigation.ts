@@ -1,5 +1,6 @@
 import type { NavItem } from "../../types/nav_item.type"
 import { ArrowUUpLeft } from "../icons/ArrowUUpLeft"
+import { Atom } from "../icons/Atom"
 import { IdentificationCard } from "../icons/IdentificationCard"
 import { LinkBreak } from "../icons/LinkBreak"
 import { MapTrifold } from "../icons/MapTrifold"
@@ -26,6 +27,7 @@ const navigation: readonly NavItem[] = [
   { to: "/warehouse/stock", label: "nav.stock", icon: Warehouse, exact: false },
   { to: "/seal/predicates", label: "nav.predicates", icon: SealCheck, exact: false },
   { to: "/seal/cases", label: "nav.cases", icon: ShieldCheck, exact: false },
+  { to: "/quantum", label: "nav.quantum", icon: Atom, exact: false },
   { to: "/account", label: "nav.account", icon: IdentificationCard, exact: false }
 ]
 

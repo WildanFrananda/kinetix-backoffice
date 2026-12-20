@@ -127,6 +127,7 @@
   "nav.stock": "Stock",
   "nav.predicates": "Credential checks",
   "nav.cases": "Report cases",
+  "nav.quantum": "Quantum lab",
   "nav.dispatch": "Dispatch",
   "nav.fleet": "Fleet",
   "copy.label": "Copy {label}",

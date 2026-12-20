@@ -1,26 +1,23 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useRouterState } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
-import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { BffError } from "../../api/bff_error"
 import { accountQuery, sessionQuery } from "../../api/session_query"
-import { failureText } from "../../i18n/failure_text"
-import { formatDuration } from "../../i18n/format_duration"
-import { formatText } from "../../i18n/format_text"
-import { useText } from "../../i18n/use_text"
 import type { BffFailure } from "../../types/bff_failure.type"
-import { Button } from "../../ui/Button"
-import { Notice } from "../../ui/Notice"
 import { useNow } from "../../ui/use_now"
 import { leaveSession } from "./leave_session"
-import styles from "./SessionWatch.module.css"
 import { listenForSessionSignals } from "./session_channel"
 import { useSignOut } from "./use_sign_out"
 
 const warningMs = 120_000
 
+function loadExpiryDialog() {
+  return import("./SessionExpiryDialog").then((module) => ({ default: module.SessionExpiryDialog }))
+}
+
+const SessionExpiryDialog = lazy(loadExpiryDialog)
+
 function SessionWatch() {
-  const text = useText()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const here = useRouterState({ select: (state) => state.resolvedLocation ?? state.location })
@@ -83,6 +80,7 @@ function SessionWatch() {
   async function stay(): Promise<void> {
     setStaying(true)
     setStayFailure(null)
+
     try {
       await queryClient.fetchQuery({ ...accountQuery(), staleTime: 0 })
       await queryClient.invalidateQueries({ queryKey: sessionQuery().queryKey })
@@ -98,28 +96,22 @@ function SessionWatch() {
     }
   }
 
+  if (!warning) {
+    return null
+  }
+
   return (
-    <ModalOverlay isOpen={warning} isDismissable={false} className={styles.overlay}>
-      <Modal>
-        <Dialog role="alertdialog" className={styles.dialog}>
-          <Heading slot="title" className={styles.title}>
-            {text["expiry.title"]}
-          </Heading>
-          <p className={styles.body}>
-            {formatText(text["expiry.body"], { time: formatDuration((expiresAt ?? now) - now) })}
-          </p>
-          {stayFailure === null ? null : <Notice tone="problem">{failureText(stayFailure, text)}</Notice>}
-          <div className={styles.actions}>
-            <Button isDisabled={staying} onPress={() => void stay()}>
-              {text["expiry.stay"]}
-            </Button>
-            <Button variant="secondary" isDisabled={pending} onPress={() => void signOut()}>
-              {text["expiry.signOut"]}
-            </Button>
-          </div>
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+    <Suspense fallback={null}>
+      <SessionExpiryDialog
+        isOpen={warning}
+        remainingMs={(expiresAt ?? now) - now}
+        stayFailure={stayFailure}
+        staying={staying}
+        signingOut={pending}
+        onStay={() => void stay()}
+        onSignOut={() => void signOut()}
+      />
+    </Suspense>
   )
 }
 

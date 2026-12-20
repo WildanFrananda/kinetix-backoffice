@@ -15,6 +15,7 @@ import { Route as Signed_inIndexRouteImport } from './routes/_signed_in/index'
 import { Route as Signed_inAccountRouteImport } from './routes/_signed_in/account'
 import { Route as Signed_inDispatchRouteImport } from './routes/_signed_in/dispatch'
 import { Route as Signed_inFleetRouteImport } from './routes/_signed_in/fleet'
+import { Route as Signed_inQuantumRouteImport } from './routes/_signed_in/quantum'
 import { Route as Signed_inApprovalsIndexRouteImport } from './routes/_signed_in/approvals.index'
 import { Route as Signed_inApprovalsCouriersRouteImport } from './routes/_signed_in/approvals.couriers'
 import { Route as Signed_inApprovalsSellersRouteImport } from './routes/_signed_in/approvals.sellers'
@@ -53,6 +54,11 @@ const Signed_inDispatchRoute = Signed_inDispatchRouteImport.update({
 const Signed_inFleetRoute = Signed_inFleetRouteImport.update({
   id: '/fleet',
   path: '/fleet',
+  getParentRoute: () => Signed_inRoute,
+} as any)
+const Signed_inQuantumRoute = Signed_inQuantumRouteImport.update({
+  id: '/quantum',
+  path: '/quantum',
   getParentRoute: () => Signed_inRoute,
 } as any)
 const Signed_inApprovalsIndexRoute = Signed_inApprovalsIndexRouteImport.update({
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof Signed_inAccountRoute
   '/dispatch': typeof Signed_inDispatchRoute
   '/fleet': typeof Signed_inFleetRoute
+  '/quantum': typeof Signed_inQuantumRoute
   '/approvals/couriers': typeof Signed_inApprovalsCouriersRoute
   '/approvals/sellers': typeof Signed_inApprovalsSellersRoute
   '/catalog/categories': typeof Signed_inCatalogCategoriesRoute
@@ -131,6 +138,7 @@ export interface FileRoutesByTo {
   '/account': typeof Signed_inAccountRoute
   '/dispatch': typeof Signed_inDispatchRoute
   '/fleet': typeof Signed_inFleetRoute
+  '/quantum': typeof Signed_inQuantumRoute
   '/': typeof Signed_inIndexRoute
   '/approvals/couriers': typeof Signed_inApprovalsCouriersRoute
   '/approvals/sellers': typeof Signed_inApprovalsSellersRoute
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/_signed_in/account': typeof Signed_inAccountRoute
   '/_signed_in/dispatch': typeof Signed_inDispatchRoute
   '/_signed_in/fleet': typeof Signed_inFleetRoute
+  '/_signed_in/quantum': typeof Signed_inQuantumRoute
   '/_signed_in/': typeof Signed_inIndexRoute
   '/_signed_in/approvals/couriers': typeof Signed_inApprovalsCouriersRoute
   '/_signed_in/approvals/sellers': typeof Signed_inApprovalsSellersRoute
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/dispatch'
     | '/fleet'
+    | '/quantum'
     | '/approvals/couriers'
     | '/approvals/sellers'
     | '/catalog/categories'
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/dispatch'
     | '/fleet'
+    | '/quantum'
     | '/'
     | '/approvals/couriers'
     | '/approvals/sellers'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/_signed_in/account'
     | '/_signed_in/dispatch'
     | '/_signed_in/fleet'
+    | '/_signed_in/quantum'
     | '/_signed_in/'
     | '/_signed_in/approvals/couriers'
     | '/_signed_in/approvals/sellers'
@@ -264,6 +276,13 @@ declare module '@tanstack/react-router' {
       path: '/fleet'
       fullPath: '/fleet'
       preLoaderRoute: typeof Signed_inFleetRouteImport
+      parentRoute: typeof Signed_inRoute
+    }
+    '/_signed_in/quantum': {
+      id: '/_signed_in/quantum'
+      path: '/quantum'
+      fullPath: '/quantum'
+      preLoaderRoute: typeof Signed_inQuantumRouteImport
       parentRoute: typeof Signed_inRoute
     }
     '/_signed_in/approvals/': {
@@ -343,6 +362,7 @@ interface Signed_inRouteChildren {
   Signed_inAccountRoute: typeof Signed_inAccountRoute
   Signed_inDispatchRoute: typeof Signed_inDispatchRoute
   Signed_inFleetRoute: typeof Signed_inFleetRoute
+  Signed_inQuantumRoute: typeof Signed_inQuantumRoute
   Signed_inIndexRoute: typeof Signed_inIndexRoute
   Signed_inApprovalsCouriersRoute: typeof Signed_inApprovalsCouriersRoute
   Signed_inApprovalsSellersRoute: typeof Signed_inApprovalsSellersRoute
@@ -360,6 +380,7 @@ const Signed_inRouteChildren: Signed_inRouteChildren = {
   Signed_inAccountRoute: Signed_inAccountRoute,
   Signed_inDispatchRoute: Signed_inDispatchRoute,
   Signed_inFleetRoute: Signed_inFleetRoute,
+  Signed_inQuantumRoute: Signed_inQuantumRoute,
   Signed_inIndexRoute: Signed_inIndexRoute,
   Signed_inApprovalsCouriersRoute: Signed_inApprovalsCouriersRoute,
   Signed_inApprovalsSellersRoute: Signed_inApprovalsSellersRoute,

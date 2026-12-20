@@ -15,6 +15,7 @@ type NavItem = {
     | "/warehouse/stock"
     | "/seal/predicates"
     | "/seal/cases"
+    | "/quantum"
     | "/account"
   label: keyof Catalogue
   icon: Icon
