@@ -55,6 +55,8 @@ declare const styles: {
   readonly "refresh": string;
   readonly "sectionHeading": string;
   readonly "select": string;
+  readonly "shadowActions": string;
+  readonly "shadowBox": string;
   readonly "summaryGrid": string;
   readonly "table": string;
   readonly "tableWrap": string;

@@ -228,4 +228,87 @@ describe("quantum lab", () => {
     expect(submitted.confirmQuote).toBe(true)
     expect(submitted.backendClassId).toBe("iqm:garnet")
   })
+
+  it("loads an anonymized live warehouse shadow snapshot and submits it as anonymizedPayload", async () => {
+    const shadowPayload = {
+      tasks: [
+        { task_index: 0, zone_id: 0, urgency_bias: 0.75 },
+        { task_index: 1, zone_id: 1, urgency_bias: 0.25 }
+      ],
+      same_zone_affinity: 1.5,
+      balance_penalty: 0.35,
+      depth_p: 1,
+      workload_key: "warehouse-wave-2q-shadow",
+      reuse_frozen_angles: true
+    }
+
+    let jobs: unknown[] = []
+    bff = fakeBff({
+      "GET /bff/api/v1/quantum/budget": () => Response.json(budgetFixture),
+      "GET /bff/api/v1/quantum/backends/health": () => Response.json(healthFixture),
+      "GET /bff/api/v1/quantum/jobs": () => Response.json({ jobs }),
+      "GET /bff/api/v1/quantum/shadow/warehouse": () =>
+        Response.json({
+          source: "live_warehouse_grpc",
+          capturedAt: "2026-12-21T10:00:00+00:00",
+          totalPendingTasks: 5,
+          capturedTasksCount: 2,
+          sufficientForQaoa: true,
+          reason: "",
+          payload: shadowPayload
+        }),
+      "POST /bff/api/v1/quantum/jobs": () => {
+        jobs = [completedJob]
+        return Response.json(completedJob, { status: 201 })
+      }
+    })
+
+    const user = userEvent.setup()
+    const { container } = show("/quantum?creating=true")
+
+    await user.selectOptions(await screen.findByLabelText("Workload"), "WAREHOUSE_WAVE_QAOA")
+    await user.click(screen.getByRole("button", { name: "Load live shadow snapshot" }))
+
+    expect(await screen.findByText(/Loaded 2 pending task\(s\) \(of 5 live\)/)).toBeInTheDocument()
+    expect(screen.getByText(/warehouse-wave-2q-shadow/)).toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+
+    await user.click(screen.getByRole("button", { name: "Run local simulation" }))
+
+    expect(await screen.findByText(/Submitted.*LOCAL_SIM.*COMPLETED/)).toBeInTheDocument()
+    const submitted = bff.seen.find((req) => req.route === "POST /bff/api/v1/quantum/jobs")?.body as Record<
+      string,
+      unknown
+    >
+
+    expect(submitted.anonymizedPayload).toEqual(shadowPayload)
+  })
+
+  it("shows an honest insufficient-data notice when matching shadow snapshot lacks live couriers", async () => {
+    bff = fakeBff({
+      "GET /bff/api/v1/quantum/budget": () => Response.json(budgetFixture),
+      "GET /bff/api/v1/quantum/backends/health": () => Response.json(healthFixture),
+      "GET /bff/api/v1/quantum/jobs": () => Response.json({ jobs: [] }),
+      "GET /bff/api/v1/quantum/shadow/matching": () =>
+        Response.json({
+          source: "live_matching_grpc",
+          capturedAt: "2026-12-21T10:00:00+00:00",
+          totalPendingOrders: 1,
+          totalOnlineCouriers: 0,
+          capturedOrdersCount: 1,
+          capturedCouriersCount: 0,
+          sufficientForQaoa: false,
+          reason: "Matching currently has 1 active order(s) and 0 online courier(s); at least 2 of each are required",
+          payload: null
+        })
+    })
+
+    const user = userEvent.setup()
+    show("/quantum?creating=true")
+
+    await user.selectOptions(await screen.findByLabelText("Workload"), "MATCHING_DISPATCH_QAOA")
+    await user.click(screen.getByRole("button", { name: "Load live shadow snapshot" }))
+
+    expect(await screen.findByText(/at least 2 of each are required/)).toBeInTheDocument()
+  })
 })

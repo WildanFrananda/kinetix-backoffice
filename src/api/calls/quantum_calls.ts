@@ -1,5 +1,6 @@
 import type { BffCall } from "../../types/bff_call.type"
 import type {
+  MatchingShadowSnapshot,
   QuantumBackendHealthListing,
   QuantumBudget,
   QuantumJob,
@@ -7,15 +8,18 @@ import type {
   QuantumJobListing,
   QuantumQuotePreview,
   QuantumQuoteRequest,
-  QuantumReconcileResult
+  QuantumReconcileResult,
+  WarehouseShadowSnapshot
 } from "../../types/quantum.type"
 import {
+  matchingShadowSnapshotSchema,
   quantumBackendHealthListingSchema,
   quantumBudgetSchema,
   quantumJobListingSchema,
   quantumJobSchema,
   quantumQuotePreviewSchema,
-  quantumReconcileResultSchema
+  quantumReconcileResultSchema,
+  warehouseShadowSnapshotSchema
 } from "../schemas/quantum_schemas"
 
 const quantumBudgetCall: BffCall<QuantumBudget> = {
@@ -74,12 +78,34 @@ function quantumArtifactUrl(jobId: string, filename: string): string {
   return `/bff/api/v1/quantum/jobs/${encodeURIComponent(jobId)}/artifacts/${encodeURIComponent(filename)}`
 }
 
+function warehouseShadowSnapshotCall(maxTasks = 6): BffCall<WarehouseShadowSnapshot> {
+  return {
+    endpoint: "quantum.getWarehouseShadow",
+    method: "GET",
+    path: "/bff/api/v1/quantum/shadow/warehouse",
+    query: { maxTasks: String(maxTasks) },
+    schema: warehouseShadowSnapshotSchema
+  }
+}
+
+function matchingShadowSnapshotCall(maxOrders = 3, maxCouriers = 3): BffCall<MatchingShadowSnapshot> {
+  return {
+    endpoint: "quantum.getMatchingShadow",
+    method: "GET",
+    path: "/bff/api/v1/quantum/shadow/matching",
+    query: { maxOrders: String(maxOrders), maxCouriers: String(maxCouriers) },
+    schema: matchingShadowSnapshotSchema
+  }
+}
+
 export {
+  matchingShadowSnapshotCall,
   previewQuantumQuoteCall,
   quantumArtifactUrl,
   quantumBackendsHealthCall,
   quantumBudgetCall,
   quantumJobsCall,
   reconcileQuantumJobsCall,
-  submitQuantumJobCall
+  submitQuantumJobCall,
+  warehouseShadowSnapshotCall
 }

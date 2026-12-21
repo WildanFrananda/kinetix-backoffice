@@ -82,6 +82,7 @@ type QuantumQuoteRequest = {
   backendClassId: string
   shots: number
   maxMillicreditsLimit: number
+  anonymizedPayload?: Readonly<Record<string, unknown>>
 }
 
 type QuantumQuotePreview = {
@@ -116,6 +117,28 @@ type QuantumReconcileResult = {
   resolvedJobIds: readonly string[]
 }
 
+type WarehouseShadowSnapshot = {
+  source: string
+  capturedAt: string
+  totalPendingTasks: number
+  capturedTasksCount: number
+  sufficientForQaoa: boolean
+  reason: string
+  payload: Readonly<Record<string, unknown>> | null
+}
+
+type MatchingShadowSnapshot = {
+  source: string
+  capturedAt: string
+  totalPendingOrders: number
+  totalOnlineCouriers: number
+  capturedOrdersCount: number
+  capturedCouriersCount: number
+  sufficientForQaoa: boolean
+  reason: string
+  payload: Readonly<Record<string, unknown>> | null
+}
+
 type QuantumSearch = {
   selected?: string
   creating?: boolean
@@ -124,6 +147,7 @@ type QuantumSearch = {
 type QuantumCatalogue = Catalogue & typeof en
 
 export type {
+  MatchingShadowSnapshot,
   QuantumBackendHealth,
   QuantumBackendHealthListing,
   QuantumBackendHealthStatus,
@@ -138,5 +162,6 @@ export type {
   QuantumQuoteRequest,
   QuantumReconcileResult,
   QuantumSearch,
-  QuantumWorkloadType
+  QuantumWorkloadType,
+  WarehouseShadowSnapshot
 }
