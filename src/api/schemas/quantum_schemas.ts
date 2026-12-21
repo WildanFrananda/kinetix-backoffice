@@ -1,12 +1,14 @@
 import * as v from "valibot"
 import type {
+  MatchingShadowSnapshot,
   QuantumBackendHealth,
   QuantumBackendHealthListing,
   QuantumBudget,
   QuantumJob,
   QuantumJobListing,
   QuantumQuotePreview,
-  QuantumReconcileResult
+  QuantumReconcileResult,
+  WarehouseShadowSnapshot
 } from "../../types/quantum.type"
 
 const workloadSchema = v.picklist([
@@ -107,11 +109,35 @@ const quantumReconcileResultSchema: v.GenericSchema<unknown, QuantumReconcileRes
   resolvedJobIds: v.array(v.string())
 })
 
+const warehouseShadowSnapshotSchema: v.GenericSchema<unknown, WarehouseShadowSnapshot> = v.object({
+  source: v.string(),
+  capturedAt: v.string(),
+  totalPendingTasks: v.number(),
+  capturedTasksCount: v.number(),
+  sufficientForQaoa: v.boolean(),
+  reason: v.string(),
+  payload: v.nullable(v.record(v.string(), v.unknown()))
+})
+
+const matchingShadowSnapshotSchema: v.GenericSchema<unknown, MatchingShadowSnapshot> = v.object({
+  source: v.string(),
+  capturedAt: v.string(),
+  totalPendingOrders: v.number(),
+  totalOnlineCouriers: v.number(),
+  capturedOrdersCount: v.number(),
+  capturedCouriersCount: v.number(),
+  sufficientForQaoa: v.boolean(),
+  reason: v.string(),
+  payload: v.nullable(v.record(v.string(), v.unknown()))
+})
+
 export {
+  matchingShadowSnapshotSchema,
   quantumBackendHealthListingSchema,
   quantumBudgetSchema,
   quantumJobListingSchema,
   quantumJobSchema,
   quantumQuotePreviewSchema,
-  quantumReconcileResultSchema
+  quantumReconcileResultSchema,
+  warehouseShadowSnapshotSchema
 }

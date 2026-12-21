@@ -2,7 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { BffError } from "../../api/bff_error"
 import { bffFetch } from "../../api/bff_fetch"
-import { previewQuantumQuoteCall, submitQuantumJobCall } from "../../api/calls/quantum_calls"
+import {
+  matchingShadowSnapshotCall,
+  previewQuantumQuoteCall,
+  submitQuantumJobCall,
+  warehouseShadowSnapshotCall
+} from "../../api/calls/quantum_calls"
+import { formatText } from "../../i18n/format_text"
+import { useLocale } from "../../i18n/use_locale"
 import type {
   QuantumExecutionTarget,
   QuantumJob,
@@ -38,8 +45,18 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : "Request failed"
 }
 
+type ShadowState =
+  | { kind: "loaded"; summary: string; payload: Readonly<Record<string, unknown>> }
+  | { kind: "insufficient"; reason: string }
+
+function supportsShadowFeed(workload: QuantumWorkloadType): boolean {
+  return workload === "WAREHOUSE_WAVE_QAOA" || workload === "MATCHING_DISPATCH_QAOA"
+}
+
 function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => void; onCancel: () => void }) {
   const text = useQuantumText()
+  const locale = useLocale()
+  const numbers = new Intl.NumberFormat(locale)
   const queryClient = useQueryClient()
   const [workloadType, setWorkloadType] = useState<QuantumWorkloadType>("CALIBRATION_PROBE")
   const [executionTarget, setExecutionTarget] = useState<QuantumExecutionTarget>("LOCAL_SIM")
@@ -48,6 +65,52 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
   const [maxCreditsInput, setMaxCreditsInput] = useState("1500")
   const [quote, setQuote] = useState<QuantumQuotePreview | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [shadowState, setShadowState] = useState<ShadowState | null>(null)
+
+  const activePayload: Readonly<Record<string, unknown>> = shadowState?.kind === "loaded" ? shadowState.payload : {}
+
+  const shadowMutation = useMutation({
+    mutationFn: async (workload: QuantumWorkloadType): Promise<ShadowState> => {
+      if (workload === "WAREHOUSE_WAVE_QAOA") {
+        const snapshot = await bffFetch(warehouseShadowSnapshotCall(6))
+        if (!snapshot.sufficientForQaoa || snapshot.payload === null) {
+          return { kind: "insufficient", reason: snapshot.reason }
+        }
+
+        return {
+          kind: "loaded",
+          summary: formatText(text["quantum.form.shadowLoadedWarehouse"], {
+            captured: numbers.format(snapshot.capturedTasksCount),
+            total: numbers.format(snapshot.totalPendingTasks)
+          }),
+          payload: snapshot.payload
+        }
+      }
+
+      const snapshot = await bffFetch(matchingShadowSnapshotCall(3, 3))
+      if (!snapshot.sufficientForQaoa || snapshot.payload === null) {
+        return { kind: "insufficient", reason: snapshot.reason }
+      }
+
+      return {
+        kind: "loaded",
+        summary: formatText(text["quantum.form.shadowLoadedMatching"], {
+          orders: numbers.format(snapshot.capturedOrdersCount),
+          couriers: numbers.format(snapshot.capturedCouriersCount),
+          totalOrders: numbers.format(snapshot.totalPendingOrders),
+          totalCouriers: numbers.format(snapshot.totalOnlineCouriers)
+        }),
+        payload: snapshot.payload
+      }
+    },
+    onSuccess: (next) => {
+      setErrorMessage(null)
+      setShadowState(next)
+    },
+    onError: (error) => {
+      setErrorMessage(describeError(error))
+    }
+  })
 
   const quoteMutation = useMutation({
     mutationFn: () =>
@@ -57,7 +120,8 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
           executionTarget: "REAL_QPU",
           backendClassId,
           shots: Math.max(1, Number.parseInt(shotsInput, 10) || 256),
-          maxMillicreditsLimit: Math.max(0, Number.parseInt(maxCreditsInput, 10) || 1500)
+          maxMillicreditsLimit: Math.max(0, Number.parseInt(maxCreditsInput, 10) || 1500),
+          anonymizedPayload: activePayload
         })
       ),
     onSuccess: (preview) => {
@@ -81,7 +145,7 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
           maxMillicreditsLimit:
             executionTarget === "LOCAL_SIM" ? 0 : Math.max(0, Number.parseInt(maxCreditsInput, 10) || 1500),
           confirmQuote,
-          anonymizedPayload: {}
+          anonymizedPayload: activePayload
         })
       ),
     onSuccess: async (job) => {
@@ -100,6 +164,12 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
     }
   })
 
+  function handleWorkloadChange(next: QuantumWorkloadType): void {
+    setWorkloadType(next)
+    setShadowState(null)
+    setErrorMessage(null)
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault()
     setErrorMessage(null)
@@ -112,7 +182,7 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
     quoteMutation.mutate()
   }
 
-  const busy = submitMutation.isPending || quoteMutation.isPending
+  const busy = submitMutation.isPending || quoteMutation.isPending || shadowMutation.isPending
 
   return (
     <>
@@ -131,7 +201,7 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
             className={styles.select}
             value={workloadType}
             disabled={busy}
-            onChange={(event) => setWorkloadType(event.target.value as QuantumWorkloadType)}
+            onChange={(event) => handleWorkloadChange(event.target.value as QuantumWorkloadType)}
           >
             {WORKLOADS.map((item) => (
               <option key={item} value={item}>
@@ -140,6 +210,31 @@ function QuantumJobForm({ onDone, onCancel }: { onDone: (job: QuantumJob) => voi
             ))}
           </select>
         </div>
+
+        {supportsShadowFeed(workloadType) ? (
+          <section className={styles.shadowBox} aria-label={text["quantum.form.shadowTitle"]}>
+            <span className={styles.sectionHeading}>{text["quantum.form.shadowTitle"]}</span>
+            <p className={styles.fieldHint}>{text["quantum.form.shadowHint"]}</p>
+            <div className={styles.shadowActions}>
+              <Button variant="secondary" isDisabled={busy} onPress={() => shadowMutation.mutate(workloadType)}>
+                {shadowMutation.isPending ? text["quantum.form.shadowLoading"] : text["quantum.form.shadowLoad"]}
+              </Button>
+              {shadowState !== null ? (
+                <Button variant="secondary" isDisabled={busy} onPress={() => setShadowState(null)}>
+                  {text["quantum.form.shadowClear"]}
+                </Button>
+              ) : null}
+            </div>
+            {shadowState?.kind === "insufficient" ? <Notice tone="info">{shadowState.reason}</Notice> : null}
+            {shadowState?.kind === "loaded" ? (
+              <>
+                <Notice tone="info">{shadowState.summary}</Notice>
+                <span className={styles.fieldLabel}>{text["quantum.form.shadowPayloadLabel"]}</span>
+                <pre className={styles.metricsCode}>{JSON.stringify(shadowState.payload, null, 2)}</pre>
+              </>
+            ) : null}
+          </section>
+        ) : null}
 
         <div className={styles.field}>
           <label className={styles.fieldLabel} htmlFor="quantum-target">

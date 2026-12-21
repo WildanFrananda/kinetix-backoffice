@@ -449,6 +449,21 @@
   padding-top: 0.5rem;
 }
 
+.shadowBox {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--kx-rule);
+  border-radius: var(--kx-radius);
+  background: var(--kx-surface);
+}
+
+.shadowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .headerActions {
   display: flex;
   flex-wrap: wrap;
