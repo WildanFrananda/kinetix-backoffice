@@ -56,7 +56,8 @@ function courier(applicationId: number, userId: number, email: string) {
     principalId: `3c9e2a41-7b5d-4f08-9a1c-2d6e8f0b4c${String(applicationId).padStart(2, "0")}`,
     userId,
     email,
-    driverId: 100 + applicationId,
+    vehiclePlate: `B ${1000 + applicationId} KJT`,
+    capacityKg: 20,
     status: "pending",
     filedAt: "2026-10-26T07:42:10.226Z",
     approvedAt: null,
@@ -495,8 +496,8 @@ describe("courier applications", () => {
           principalId: "3c9e2a41-7b5d-4f08-9a1c-2d6e8f0b4c05",
           email: "kurir.budi@example.com",
           role: "courier",
-          driverId: 105,
-          fleetActivated: true
+          vehiclePlate: "B 1005 KJT",
+          capacityKg: 20
         })
     })
 
@@ -504,7 +505,8 @@ describe("courier applications", () => {
     const { container } = show("/approvals/couriers")
     await screen.findByRole("heading", { level: 2, name: "kurir.budi@example.com" })
 
-    expect(screen.getByText("105")).toBeInTheDocument()
+    expect(screen.getByText("B 1005 KJT")).toBeInTheDocument()
+    expect(screen.getByText("20 kg")).toBeInTheDocument()
     await screen.findByRole("table", { name: "Decided" })
     expect(await axeViolations(container)).toEqual([])
 

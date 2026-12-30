@@ -15,7 +15,7 @@ function courierPlace(courier: FleetCourier, selected: boolean): MapPlace | null
     kind: "courier",
     tone: courier.status,
     point: courier.position,
-    label: String(courier.id),
+    label: courier.vehiclePlate.length > 0 ? courier.vehiclePlate : courier.id,
     selected
   }
 }
@@ -67,7 +67,7 @@ function jobScene(
 
 function fleetScene(
   couriers: readonly FleetCourier[],
-  selected: number | null,
+  selected: string | null,
   jobs: readonly DispatchJob[],
   labels: SceneLabels
 ): MapScene {
@@ -99,13 +99,19 @@ function fleetFrame(
   ]
 }
 
-function chosenId(placeId: string): { kind: "courier" | "job"; id: number } | null {
-  const match = /^(courier|pickup|dropoff)-(\d+)$/.exec(placeId)
+function chosenId(placeId: string): { kind: "courier"; id: string } | { kind: "job"; id: number } | null {
+  if (placeId.startsWith("courier-")) {
+    const id = placeId.slice("courier-".length)
+
+    return id.length > 0 ? { kind: "courier", id } : null
+  }
+
+  const match = /^(pickup|dropoff)-(\d+)$/.exec(placeId)
   if (match === null) {
     return null
   }
 
-  return { kind: match[1] === "courier" ? "courier" : "job", id: Number(match[2]) }
+  return { kind: "job", id: Number(match[2]) }
 }
 
 export { chosenId, fleetFrame, fleetScene, jobFrame, jobScene }

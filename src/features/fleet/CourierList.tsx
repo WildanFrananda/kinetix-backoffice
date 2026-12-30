@@ -13,8 +13,8 @@ function CourierList({
   onSelect
 }: {
   couriers: readonly FleetCourier[]
-  selected: number | null
-  onSelect: (id: number) => void
+  selected: string | null
+  onSelect: (id: string) => void
 }) {
   const text = useFleetText()
 
@@ -32,7 +32,7 @@ function CourierList({
         }
 
         const [picked] = [...keys]
-        if (typeof picked === "number") {
+        if (typeof picked === "string") {
           onSelect(picked)
         }
       }}

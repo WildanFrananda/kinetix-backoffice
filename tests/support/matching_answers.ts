@@ -1,5 +1,9 @@
 const traceId = "6f1c2b9e-3d4a-4f5e-8a7b-9c0d1e2f3a4b"
 
+const courierOne = "11111111-1111-4111-8111-111111111117"
+const courierTwo = "22222222-2222-4222-8222-222222222221"
+const courierThree = "33333333-3333-4333-8333-333333333309"
+
 type Job = {
   id: number
   order_number: string | null
@@ -7,7 +11,7 @@ type Job = {
   status: string
   merchant_principal_id: string | null
   weight_kg: number
-  driver_id: number | null
+  courier_principal_id: string | null
   pickup: { latitude: number; longitude: number }
   dropoff: { latitude: number; longitude: number }
   assigned_at: string | null
@@ -23,7 +27,7 @@ const pendingJob: Job = {
   status: "pending",
   merchant_principal_id: "27f2d4c2-9519-4e8a-9857-355a0c066349",
   weight_kg: 2,
-  driver_id: null,
+  courier_principal_id: null,
   pickup: { latitude: -6.1754, longitude: 106.8272 },
   dropoff: { latitude: -6.2297, longitude: 106.8295 },
   assigned_at: null,
@@ -38,7 +42,7 @@ const deliveredJob: Job = {
   status: "delivered",
   merchant_principal_id: "74183bec-5cd4-4e1b-ad14-11975e537dd6",
   weight_kg: 1,
-  driver_id: 21,
+  courier_principal_id: courierTwo,
   pickup: { latitude: -6.1862, longitude: 106.834 },
   dropoff: { latitude: -6.2615, longitude: 106.781 },
   assigned_at: "2026-10-22T02:31:40.551208Z",
@@ -53,7 +57,7 @@ const unboundJob: Job = {
   status: "pending",
   merchant_principal_id: null,
   weight_kg: 5,
-  driver_id: null,
+  courier_principal_id: null,
   pickup: { latitude: -6.2006, longitude: 106.7862 },
   dropoff: { latitude: -6.2441, longitude: 106.8007 },
   assigned_at: null,
@@ -62,7 +66,9 @@ const unboundJob: Job = {
 }
 
 const busyCourier = {
-  id: 17,
+  courier_principal_id: courierOne,
+  vehicle_plate: "B 1234 KJT",
+  capacity_kg: 20,
   status: "busy",
   coordinates: { latitude: -6.1801, longitude: 106.8295 },
   speed_kmh: 24.5,
@@ -72,7 +78,9 @@ const busyCourier = {
 }
 
 const idleCourier = {
-  id: 21,
+  courier_principal_id: courierTwo,
+  vehicle_plate: "B 5678 KJT",
+  capacity_kg: 15,
   status: "online",
   coordinates: { latitude: -6.1689, longitude: 106.8203 },
   speed_kmh: null,
@@ -82,7 +90,9 @@ const idleCourier = {
 }
 
 const unplacedCourier = {
-  id: 9,
+  courier_principal_id: courierThree,
+  vehicle_plate: "B 9012 KJT",
+  capacity_kg: 10,
   status: "offline",
   coordinates: null,
   speed_kmh: null,
@@ -112,6 +122,9 @@ function phoenixFailure(status: number, detail: string) {
 export type { Job }
 export {
   busyCourier,
+  courierOne,
+  courierThree,
+  courierTwo,
   deliveredJob,
   idleCourier,
   pendingJob,

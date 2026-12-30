@@ -9,7 +9,7 @@ type DispatchJob = {
   status: DispatchJobStatus
   merchantPrincipalId: string | null
   weightKg: number
-  courierId: number | null
+  courierId: string | null
   pickup: GeoPoint
   dropoff: GeoPoint
   assignedAt: Date | null

@@ -65,7 +65,7 @@ function couriersQuery(poll: boolean) {
   })
 }
 
-async function readCourier(id: number, signal: AbortSignal): Promise<FleetCourier | null> {
+async function readCourier(id: string, signal: AbortSignal): Promise<FleetCourier | null> {
   const result = await bffRequest(courierCall(id), { signal })
   if (result.ok) {
     return result.value
@@ -78,9 +78,9 @@ async function readCourier(id: number, signal: AbortSignal): Promise<FleetCourie
   throw new BffError(result.failure)
 }
 
-function courierQuery(id: number | null) {
+function courierQuery(id: string | null) {
   return queryOptions({
-    queryKey: [...fleetKey, "courier", id ?? 0],
+    queryKey: [...fleetKey, "courier", id ?? ""],
     queryFn: id === null ? skipToken : ({ signal }) => readCourier(id, signal)
   })
 }
@@ -92,9 +92,9 @@ function nearbyQuery(query: NearbyQuery | null) {
   })
 }
 
-function courierJobsQuery(courierId: number | null) {
+function courierJobsQuery(courierId: string | null) {
   return queryOptions({
-    queryKey: [...fleetKey, "courier-jobs", courierId ?? 0],
+    queryKey: [...fleetKey, "courier-jobs", courierId ?? ""],
     queryFn: courierId === null ? skipToken : ({ signal }) => bffFetch(courierJobsCall(courierId), signal)
   })
 }

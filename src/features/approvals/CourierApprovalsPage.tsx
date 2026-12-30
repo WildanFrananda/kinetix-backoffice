@@ -111,9 +111,14 @@ function CourierApprovalsPage({
                 </Text>
                 <span className={styles.itemNumber}>#{application.applicationId}</span>
                 <Text slot="description" className={styles.itemMeta}>
-                  {application.driverId === null
-                    ? text["approvals.list.noDriver"]
-                    : formatText(text["approvals.list.driver"], { id: String(application.driverId) })}
+                  {application.vehiclePlate === null
+                    ? text["approvals.list.noVehicle"]
+                    : application.capacityKg > 0
+                      ? formatText(text["approvals.list.vehicle"], {
+                          plate: application.vehiclePlate,
+                          kg: numbers.format(application.capacityKg)
+                        })
+                      : application.vehiclePlate}
                 </Text>
                 <span className={styles.itemAside}>{relative(application.filedAt.getTime() - Date.now(), locale)}</span>
               </>

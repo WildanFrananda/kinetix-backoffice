@@ -1,4 +1,5 @@
 import * as v from "valibot"
+import { countSchema } from "./count_schema"
 import { instantSchema } from "./instant_schema"
 
 const sellerStatusSchema = v.picklist(["pending", "verified", "rejected"])
@@ -26,7 +27,8 @@ const courierApplicationSchema = v.object({
   principalId: v.string(),
   userId: v.number(),
   email: v.string(),
-  driverId: v.nullable(v.number()),
+  vehiclePlate: v.nullable(v.string()),
+  capacityKg: countSchema,
   status: courierStatusSchema,
   filedAt: instantSchema,
   approvedAt: v.nullable(instantSchema),
