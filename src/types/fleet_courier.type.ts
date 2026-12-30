@@ -2,7 +2,9 @@ import type { CourierStatus } from "./courier_status.type"
 import type { GeoPoint } from "./geo_point.type"
 
 type FleetCourier = {
-  id: number
+  id: string
+  vehiclePlate: string
+  capacityKg: number
   status: CourierStatus
   position: GeoPoint | null
   speedKmh: number | null

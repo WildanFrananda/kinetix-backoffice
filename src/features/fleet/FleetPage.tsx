@@ -58,7 +58,7 @@ function FleetPage({ search, onSearch }: { search: FleetSearch; onSearch: (next:
   const frameKey =
     selectedId === null ? `all|${list.data === undefined ? "" : "read"}` : `${selectedId}|${jobs.isSuccess}`
 
-  function choose(id: number): void {
+  function choose(id: string): void {
     onSearch({ ...search, courier: id })
   }
 
@@ -231,7 +231,6 @@ function FleetPage({ search, onSearch }: { search: FleetSearch; onSearch: (next:
               <Input
                 id="courier-filter"
                 className={styles.filterInput}
-                inputMode="numeric"
                 placeholder={text["fleet.filter.description"]}
               />
             </SearchField>

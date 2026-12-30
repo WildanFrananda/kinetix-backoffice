@@ -3,7 +3,8 @@ type CourierApplication = {
   principalId: string
   userId: number
   email: string
-  driverId: number | null
+  vehiclePlate: string | null
+  capacityKg: number
   status: "pending" | "approved" | "rejected"
   filedAt: Date
   approvedAt: Date | null

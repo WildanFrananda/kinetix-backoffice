@@ -8,6 +8,8 @@ import { instantSchema } from "./instant_schema"
 
 const idSchema = v.pipe(v.number(), v.integer(), v.minValue(1))
 
+const principalIdSchema = v.pipe(v.string(), v.minLength(1))
+
 const latitudeSchema = v.pipe(v.number(), v.finite(), v.minValue(-90), v.maxValue(90))
 
 const longitudeSchema = v.pipe(v.number(), v.finite(), v.minValue(-180), v.maxValue(180))
@@ -33,7 +35,7 @@ const jobFields = {
   status: jobStatusSchema,
   merchant_principal_id: v.nullable(v.string()),
   weight_kg: countSchema,
-  driver_id: v.nullable(idSchema),
+  courier_principal_id: v.nullable(principalIdSchema),
   pickup: pointSchema,
   dropoff: pointSchema,
   assigned_at: v.nullable(instantSchema),
@@ -51,7 +53,7 @@ const jobSchema = v.pipe(
       status: job.status,
       merchantPrincipalId: job.merchant_principal_id,
       weightKg: job.weight_kg,
-      courierId: job.driver_id,
+      courierId: job.courier_principal_id,
       pickup: job.pickup,
       dropoff: job.dropoff,
       assignedAt: job.assigned_at,
@@ -78,7 +80,9 @@ const jobPageSchema = v.pipe(
 )
 
 const courierFields = {
-  id: idSchema,
+  courier_principal_id: principalIdSchema,
+  vehicle_plate: v.string(),
+  capacity_kg: countSchema,
   status: courierStatusSchema,
   coordinates: v.nullable(pointSchema),
   speed_kmh: v.nullable(v.pipe(v.number(), v.finite())),
@@ -89,7 +93,9 @@ const courierFields = {
 
 function courierOf(courier: v.InferOutput<v.ObjectSchema<typeof courierFields, undefined>>): FleetCourier {
   return {
-    id: courier.id,
+    id: courier.courier_principal_id,
+    vehiclePlate: courier.vehicle_plate,
+    capacityKg: courier.capacity_kg,
     status: courier.status,
     position: courier.coordinates,
     speedKmh: courier.speed_kmh,

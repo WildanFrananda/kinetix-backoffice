@@ -1,13 +1,14 @@
 import * as v from "valibot"
 import type { BffCall } from "../../types/bff_call.type"
 import type { CourierApproval } from "../../types/courier_approval.type"
+import { countSchema } from "../schemas/count_schema"
 
 const approvalSchema = v.object({
   principalId: v.string(),
   email: v.string(),
   role: v.literal("courier"),
-  driverId: v.nullable(v.number()),
-  fleetActivated: v.boolean()
+  vehiclePlate: v.nullable(v.string()),
+  capacityKg: countSchema
 })
 
 function approveCourierCall(principalId: string): BffCall<CourierApproval> {

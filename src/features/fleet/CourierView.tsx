@@ -21,7 +21,7 @@ function CourierView({
   state,
   jobs
 }: {
-  courierId: number
+  courierId: string
   state: CourierViewState
   jobs: UseQueryResult<DispatchJob[]>
 }) {
@@ -106,6 +106,14 @@ function CourierView({
           <div className={styles.fact}>
             <dt>{text["fleet.detail.duty"]}</dt>
             <dd>{text[`fleet.courierStatus.${known.status}`]}</dd>
+          </div>
+          <div className={styles.fact}>
+            <dt>{text["fleet.detail.vehiclePlate"]}</dt>
+            <dd className={styles.mono}>{known.vehiclePlate.length > 0 ? known.vehiclePlate : "—"}</dd>
+          </div>
+          <div className={styles.fact}>
+            <dt>{text["fleet.detail.capacity"]}</dt>
+            <dd>{formatText(text["fleet.weight"], { kg: new Intl.NumberFormat(locale).format(known.capacityKg) })}</dd>
           </div>
           <div className={styles.fact}>
             <dt>{text["fleet.detail.position"]}</dt>

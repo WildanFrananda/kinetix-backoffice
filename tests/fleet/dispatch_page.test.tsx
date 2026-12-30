@@ -12,6 +12,8 @@ import { axeViolations } from "../support/axe"
 import { fakeBff } from "../support/fake_bff"
 import {
   busyCourier,
+  courierOne,
+  courierTwo,
   deliveredJob,
   idleCourier,
   type Job,
@@ -198,7 +200,7 @@ describe("the dispatch board", () => {
             ]
           }),
         [`POST ${base}/4813/assign`]: () => held.answer,
-        "GET /bff/api/v1/matching/drivers/21": () => Response.json({ data: idleCourier })
+        [`GET /bff/api/v1/matching/drivers/${courierTwo}`]: () => Response.json({ data: idleCourier })
       })
     )
 
@@ -208,8 +210,8 @@ describe("the dispatch board", () => {
 
     await user.keyboard("a")
     const panel = await within(article).findByRole("region", { name: "Couriers near the pickup" })
-    const busy = (await within(panel).findByText("Courier 17")).closest("li")
-    const online = within(panel).getByText("Courier 21").closest("li")
+    const busy = (await within(panel).findByText(`Courier ${courierOne}`)).closest("li")
+    const online = within(panel).getByText(`Courier ${courierTwo}`).closest("li")
 
     expect(busy).not.toBeNull()
     expect(within(busy as HTMLElement).queryByRole("button")).toBeNull()
@@ -219,21 +221,29 @@ describe("the dispatch board", () => {
     const nearby = bff.seen.find((request) => request.route === "GET /bff/api/v1/matching/drivers/nearby")
     expect(nearby).toBeDefined()
 
-    await user.click(within(panel).getByRole("button", { name: "Assign courier 21" }))
-    const dialog = await screen.findByRole("alertdialog", { name: "Give job 4813 to courier 21?" })
+    await user.click(within(panel).getByRole("button", { name: `Assign courier ${courierTwo}` }))
+    const dialog = await screen.findByRole("alertdialog", { name: `Give job 4813 to courier ${courierTwo}?` })
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Assign" })).toHaveFocus())
     await user.keyboard("{Enter}")
 
-    expect(await within(article).findByText("Giving job 4813 to courier 21…")).toBeInTheDocument()
+    expect(await within(article).findByText(`Giving job 4813 to courier ${courierTwo}…`)).toBeInTheDocument()
     await waitFor(() =>
       expect(within(article).getByText("Assigned", { selector: "span[data-tone]" })).toBeInTheDocument()
     )
 
-    current = { ...pendingJob, status: "assigned", driver_id: 21, assigned_at: "2026-10-22T03:15:02.187430Z" }
+    current = {
+      ...pendingJob,
+      status: "assigned",
+      courier_principal_id: courierTwo,
+      assigned_at: "2026-10-22T03:15:02.187430Z"
+    }
+
     held.release(Response.json({ data: current }))
 
-    expect(await within(article).findByText("Job 4813 is with courier 21.")).toBeInTheDocument()
-    expect(bff.seen.find((request) => request.route === `POST ${base}/4813/assign`)?.body).toEqual({ driver_id: 21 })
+    expect(await within(article).findByText(`Job 4813 is with courier ${courierTwo}.`)).toBeInTheDocument()
+    expect(bff.seen.find((request) => request.route === `POST ${base}/4813/assign`)?.body).toEqual({
+      courier_principal_id: courierTwo
+    })
   })
 
   it("rolls an assignment back when matching refuses it, in words, and reads the job again", async () => {
@@ -244,7 +254,7 @@ describe("the dispatch board", () => {
         "GET /bff/api/v1/matching/drivers/nearby": () =>
           Response.json({ data: [{ ...idleCourier, distance_km: 1.051 }] }),
         [`POST ${base}/4813/assign`]: () => held.answer,
-        "GET /bff/api/v1/matching/drivers/21": () => Response.json({ data: idleCourier })
+        [`GET /bff/api/v1/matching/drivers/${courierTwo}`]: () => Response.json({ data: idleCourier })
       })
     )
 
@@ -253,7 +263,7 @@ describe("the dispatch board", () => {
     const article = await jobDetail(4813)
 
     await user.click(within(article).getByRole("button", { name: "Assign a courier" }))
-    await user.click(await within(article).findByRole("button", { name: "Assign courier 21" }))
+    await user.click(await within(article).findByRole("button", { name: `Assign courier ${courierTwo}` }))
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Assign" }))
 
     await waitFor(() =>
@@ -264,7 +274,7 @@ describe("the dispatch board", () => {
     held.release(Response.json({ error: "driver_unavailable" }, { status: 409 }))
 
     expect(await within(article).findByRole("alert")).toHaveTextContent(
-      "Courier 21 is no longer online: busy, or off duty."
+      `Courier ${courierTwo} is no longer online: busy, or off duty.`
     )
 
     expect(within(article).getByText("Waiting", { selector: "span[data-tone]" })).toBeInTheDocument()
@@ -281,11 +291,16 @@ describe("the dispatch board", () => {
         "GET /bff/api/v1/matching/drivers/nearby": () =>
           Response.json({ data: [{ ...idleCourier, distance_km: 1.051 }] }),
         [`POST ${base}/4813/assign`]: () => {
-          current = { ...pendingJob, status: "assigned", driver_id: 21, assigned_at: "2026-10-22T03:15:02.187430Z" }
+          current = {
+            ...pendingJob,
+            status: "assigned",
+            courier_principal_id: courierTwo,
+            assigned_at: "2026-10-22T03:15:02.187430Z"
+          }
 
           return phoenixFailure(503, "Service Unavailable")()
         },
-        "GET /bff/api/v1/matching/drivers/21": () => Response.json({ data: idleCourier })
+        [`GET /bff/api/v1/matching/drivers/${courierTwo}`]: () => Response.json({ data: idleCourier })
       })
     )
 
@@ -294,11 +309,11 @@ describe("the dispatch board", () => {
     const article = await jobDetail(4813)
 
     await user.click(within(article).getByRole("button", { name: "Assign a courier" }))
-    await user.click(await within(article).findByRole("button", { name: "Assign courier 21" }))
+    await user.click(await within(article).findByRole("button", { name: `Assign courier ${courierTwo}` }))
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Assign" }))
 
     expect(await within(article).findByText(/the job was read again and the change was made/)).toHaveTextContent(
-      "Job 4813 is with courier 21."
+      `Job 4813 is with courier ${courierTwo}.`
     )
 
     expect(bff.seen.filter((request) => request.route === `POST ${base}/4813/assign`)).toHaveLength(1)
@@ -311,7 +326,7 @@ describe("the dispatch board", () => {
         "GET /bff/api/v1/matching/drivers/nearby": () =>
           Response.json({ data: [{ ...idleCourier, distance_km: 1.051 }] }),
         [`POST ${base}/4813/assign`]: phoenixFailure(500, "something went wrong handling this request"),
-        "GET /bff/api/v1/matching/drivers/21": () => Response.json({ data: idleCourier })
+        [`GET /bff/api/v1/matching/drivers/${courierTwo}`]: () => Response.json({ data: idleCourier })
       })
     )
 
@@ -323,7 +338,7 @@ describe("the dispatch board", () => {
     }
 
     await user.click(within(article).getByRole("button", { name: "Assign a courier" }))
-    await user.click(await within(article).findByRole("button", { name: "Assign courier 21" }))
+    await user.click(await within(article).findByRole("button", { name: `Assign courier ${courierTwo}` }))
 
     const before = reads()
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Assign" }))
@@ -333,14 +348,16 @@ describe("the dispatch board", () => {
     expect(within(article).getByText("Waiting", { selector: "span[data-tone]" })).toBeInTheDocument()
 
     await user.click(within(article).getByRole("button", { name: "Try again" }))
-    expect(await screen.findByRole("alertdialog", { name: "Give job 4813 to courier 21?" })).toBeInTheDocument()
+    expect(
+      await screen.findByRole("alertdialog", { name: `Give job 4813 to courier ${courierTwo}?` })
+    ).toBeInTheDocument()
   })
 
   it("takes a job off its courier with U, Keep it focused, at once", async () => {
     const assigned: Job = {
       ...pendingJob,
       status: "assigned",
-      driver_id: 17,
+      courier_principal_id: courierOne,
       assigned_at: "2026-10-22T03:15:02.187430Z"
     }
 
@@ -348,7 +365,7 @@ describe("the dispatch board", () => {
     bff = fakeBff(
       board([assigned], {
         [`GET ${base}/4813`]: detail(assigned),
-        "GET /bff/api/v1/matching/drivers/17": () => Response.json({ data: busyCourier }),
+        [`GET /bff/api/v1/matching/drivers/${courierOne}`]: () => Response.json({ data: busyCourier }),
         [`POST ${base}/4813/unassign`]: () => held.answer
       })
     )
@@ -357,14 +374,14 @@ describe("the dispatch board", () => {
     show("/dispatch?job=4813")
     const article = await jobDetail(4813)
 
-    expect(await within(article).findByText("Courier 17")).toBeInTheDocument()
+    expect(await within(article).findByText(`Courier ${courierOne}`)).toBeInTheDocument()
     await user.keyboard("u")
 
-    const dialog = await screen.findByRole("alertdialog", { name: "Take job 4813 off courier 17?" })
+    const dialog = await screen.findByRole("alertdialog", { name: `Take job 4813 off courier ${courierOne}?` })
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Keep it" })).toHaveFocus())
     await user.click(within(dialog).getByRole("button", { name: "Unassign" }))
 
-    expect(await within(article).findByText("Taking job 4813 off courier 17…")).toBeInTheDocument()
+    expect(await within(article).findByText(`Taking job 4813 off courier ${courierOne}…`)).toBeInTheDocument()
     await waitFor(() =>
       expect(within(article).getByText("Waiting", { selector: "span[data-tone]" })).toBeInTheDocument()
     )
@@ -431,7 +448,7 @@ describe("the dispatch board", () => {
       board([deliveredJob], {
         [`GET ${base}/4812`]: () =>
           Response.json({ data: withProof(deliveredJob, { photo_url: photoUrl, signature }) }),
-        "GET /bff/api/v1/matching/drivers/21": () => Response.json({ data: idleCourier })
+        [`GET /bff/api/v1/matching/drivers/${courierTwo}`]: () => Response.json({ data: idleCourier })
       })
     )
 
@@ -455,7 +472,7 @@ describe("the dispatch board", () => {
       board([pendingJob, deliveredJob], {
         [`GET ${base}/4813`]: detail(pendingJob),
         [`GET ${base}/4812`]: detail(deliveredJob),
-        "GET /bff/api/v1/matching/drivers/21": () => Response.json({ data: idleCourier })
+        [`GET /bff/api/v1/matching/drivers/${courierTwo}`]: () => Response.json({ data: idleCourier })
       })
     )
 
@@ -476,7 +493,7 @@ describe("the dispatch board", () => {
       board([pendingJob, deliveredJob], {
         [`GET ${base}/4813`]: detail(pendingJob),
         [`GET ${base}/4812`]: detail(deliveredJob),
-        "GET /bff/api/v1/matching/drivers/21": () => Response.json({ data: idleCourier })
+        [`GET /bff/api/v1/matching/drivers/${courierTwo}`]: () => Response.json({ data: idleCourier })
       })
     )
 
@@ -513,7 +530,7 @@ describe("the dispatch board", () => {
 
   it("reads a job again when a newer list disagrees, once, never in a loop", async () => {
     bff = fakeBff(
-      board([{ ...pendingJob, status: "assigned", driver_id: 17 }], {
+      board([{ ...pendingJob, status: "assigned", courier_principal_id: courierOne }], {
         [`GET ${base}/4813`]: detail(pendingJob)
       })
     )

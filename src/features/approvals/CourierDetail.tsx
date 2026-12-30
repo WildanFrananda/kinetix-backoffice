@@ -45,9 +45,18 @@ function CourierDetail({
         <FieldList
           fields={[
             {
-              label: text["approvals.field.driver"],
-              value: application.driverId === null ? "—" : String(application.driverId),
+              label: text["approvals.field.vehiclePlate"],
+              value: application.vehiclePlate ?? "—",
               mono: true
+            },
+            {
+              label: text["approvals.field.capacity"],
+              value:
+                application.capacityKg > 0
+                  ? formatText(text["approvals.field.capacityValue"], {
+                      kg: new Intl.NumberFormat(locale).format(application.capacityKg)
+                    })
+                  : "—"
             },
             {
               label: text["approvals.field.filedAt"],

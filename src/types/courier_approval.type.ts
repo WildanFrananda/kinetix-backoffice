@@ -1,8 +1,8 @@
 type CourierApproval = {
   principalId: string
   email: string
-  driverId: number | null
-  fleetActivated: boolean
+  vehiclePlate: string | null
+  capacityKg: number
 }
 
 export type { CourierApproval }
